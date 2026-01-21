@@ -47,3 +47,8 @@ WINDOW_CONFIG = {
 
 # Configurações de arquivo
 DATA_FILE = 'tasks.db'  # SQLite database
+
+# Informações da aplicação
+APP_VERSION = "1.0.0"
+GITHUB_REPO = "kayomacedo/bite"  # Repositório no GitHub (user/repo)
+GITHUB_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"

@@ -91,6 +91,7 @@ class SystemTray:
             # Criar menu
             menu = pystray.Menu(
                 pystray.MenuItem("Mostrar", self._show_window, default=True),
+                pystray.MenuItem("Verificar atualizações", self._check_updates),
                 pystray.MenuItem("Fechar", self._quit_app)
             )
             
@@ -132,6 +133,11 @@ class SystemTray:
         """Mostra a janela quando clicar no ícone"""
         if self.controller:
             self.controller.root.after(0, self.controller._show_window_impl)
+    
+    def _check_updates(self, icon=None, item=None):
+        """Verifica atualizações disponíveis"""
+        if self.controller and hasattr(self.controller, 'check_updates'):
+            self.controller.check_updates()
     
     def _quit_app(self, icon=None, item=None):
         """Fecha completamente o aplicativo"""

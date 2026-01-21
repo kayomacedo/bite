@@ -9,8 +9,9 @@ import customtkinter as ctk
 from models.task_model import TaskModel
 from views.main_window import MainWindow
 from views.task_list_view import TaskListView
-from utils.config import COLORS, WINDOW_CONFIG, HAS_WIN32, HAS_PYSTRAY
+from utils.config import COLORS, WINDOW_CONFIG, HAS_WIN32, HAS_PYSTRAY, APP_VERSION
 from utils.system_tray import SystemTray
+from utils.updater import Updater
 
 # Importar módulo de som para tocar som de vitória
 try:
@@ -60,6 +61,12 @@ class TodoController:
         
         # Configurar system tray (sempre ativo)
         self.system_tray = SystemTray(self)
+        
+        # Configurar sistema de atualização
+        self.updater = Updater(self)
+        
+        # Verificar atualizações automaticamente ao iniciar (em background)
+        self.root.after(2000, self._check_updates_on_start)
         
         # Iniciar minimizado na bandeja (opcional - descomente se quiser iniciar escondido)
         # self.root.withdraw()
@@ -582,3 +589,100 @@ class TodoController:
         
         # Forçar saída
         sys.exit(0)
+    
+    def _check_updates_on_start(self):
+        """Verifica atualizações silenciosamente ao iniciar"""
+        self.updater.check_for_updates(callback=self._on_update_check_result)
+    
+    def check_updates(self):
+        """Verifica atualizações manualmente"""
+        self.updater.check_for_updates(callback=self._on_update_check_result_manual)
+    
+    def _on_update_check_result(self, update_available, latest_version, release_notes, release_url):
+        """Callback quando verificação automática de atualizações termina"""
+        if update_available:
+            # Mostrar notificação apenas se houver atualização
+            self._show_update_available_notification(latest_version, release_notes, release_url)
+    
+    def _on_update_check_result_manual(self, update_available, latest_version, release_notes, release_url):
+        """Callback quando verificação manual de atualizações termina"""
+        if update_available:
+            self._show_update_available_dialog(latest_version, release_notes, release_url)
+        elif update_available is False:
+            # Mostrar mensagem de que está atualizado
+            self._show_no_update_dialog()
+        else:
+            # Erro na verificação
+            self._show_update_error_dialog(release_notes)
+    
+    def _show_update_available_notification(self, latest_version, release_notes, release_url):
+        """Mostra notificação quando há atualização disponível"""
+        try:
+            import tkinter.messagebox as messagebox
+            current_version = self.updater.get_current_version()
+            msg = f"Atualização disponível!\n\n"
+            msg += f"Versão atual: {current_version}\n"
+            msg += f"Nova versão: {latest_version}\n\n"
+            msg += "Deseja atualizar agora?"
+            
+            result = messagebox.askyesno("Atualização Disponível", msg)
+            if result:
+                self._start_update(latest_version, release_notes, release_url)
+        except Exception as e:
+            print(f"Erro ao mostrar notificação de atualização: {e}")
+    
+    def _show_update_available_dialog(self, latest_version, release_notes, release_url):
+        """Mostra diálogo de atualização disponível"""
+        try:
+            import tkinter.messagebox as messagebox
+            current_version = self.updater.get_current_version()
+            msg = f"Atualização disponível!\n\n"
+            msg += f"Versão atual: {current_version}\n"
+            msg += f"Nova versão: {latest_version}\n\n"
+            if release_notes:
+                # Limitar tamanho das notas de release
+                notes = release_notes[:500] + "..." if len(release_notes) > 500 else release_notes
+                msg += f"Notas da versão:\n{notes}\n\n"
+            msg += "Deseja baixar e instalar a atualização?"
+            
+            result = messagebox.askyesno("Atualização Disponível", msg)
+            if result:
+                self._start_update(latest_version, release_notes, release_url)
+        except Exception as e:
+            print(f"Erro ao mostrar diálogo de atualização: {e}")
+    
+    def _show_no_update_dialog(self):
+        """Mostra mensagem de que não há atualização"""
+        try:
+            import tkinter.messagebox as messagebox
+            current_version = self.updater.get_current_version()
+            messagebox.showinfo("Sem Atualizações", 
+                              f"Você está usando a versão mais recente ({current_version})!")
+        except Exception as e:
+            print(f"Erro ao mostrar diálogo: {e}")
+    
+    def _show_update_error_dialog(self, error_msg):
+        """Mostra mensagem de erro ao verificar atualizações"""
+        try:
+            import tkinter.messagebox as messagebox
+            messagebox.showerror("Erro", 
+                               f"Não foi possível verificar atualizações:\n\n{error_msg}")
+        except Exception as e:
+            print(f"Erro ao mostrar diálogo de erro: {e}")
+    
+    def _start_update(self, latest_version, release_notes, release_url):
+        """Inicia o processo de atualização"""
+        # Por enquanto, apenas abrir o release no navegador
+        # Em uma versão futura, pode implementar download e instalação automática
+        try:
+            import webbrowser
+            webbrowser.open(release_url)
+        except Exception as e:
+            print(f"Erro ao abrir URL de atualização: {e}")
+            # Fallback: mostrar mensagem
+            try:
+                import tkinter.messagebox as messagebox
+                messagebox.showinfo("Atualização", 
+                                  f"Por favor, baixe a versão {latest_version} de:\n{release_url}")
+            except:
+                pass
